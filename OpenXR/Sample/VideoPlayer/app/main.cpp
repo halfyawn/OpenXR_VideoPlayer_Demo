@@ -94,6 +94,8 @@ static void app_handle_cmd(struct android_app* app, int32_t cmd) {
  */
 void android_main(struct android_app* app) {
     try {
+        Log::Write(Log::Level::Info, "NativeActivity started");
+
         JNIEnv* Env;
         app->activity->vm->AttachCurrentThread(&Env, nullptr);
 

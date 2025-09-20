@@ -5,11 +5,11 @@ buildscript {
         maven{ allowInsecureProtocol = true
             url'http://maven.aliyun.com/nexus/content/groups/public/'}
         google()
-        jcenter()
+        mavenCentral()
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:7.2.2'
+        classpath 'com.android.tools.build:gradle:8.5.0'
     }
 }
 
@@ -18,13 +18,14 @@ allprojects {
         maven{ allowInsecureProtocol = true 
             url'http://maven.aliyun.com/nexus/content/groups/public/'}
         google()
-        jcenter()
+        // jcenter()
     }
 }
 
 apply plugin: 'com.android.application'
 
 android {
+    namespace 'com.khronos.player'
     compileSdkVersion 29
 
     defaultConfig {
@@ -54,6 +55,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            debuggable true
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -72,7 +76,7 @@ android {
     externalNativeBuild {
         cmake {
             path "CMakeLists.txt"
-            version "3.10.2"
+            version "3.21.4"
         }
     }
 

@@ -17,7 +17,9 @@ struct Options {
 
     std::string VideoMode{"3D-SBS"};              //Configurable: 2D, 3D-SBS, 3D-OU, 360
 
-    std::string VideoFileName{"/sdcard/test3d.mp4"};
+    // std::string VideoFileName{"/sdcard/test3d.mp4"};
+    std::string VideoFileName{"/storage/emulated/0/Android/data/com.khronos.player/files/test3d.mp4"};
+
 
     struct {
         XrFormFactor FormFactor{XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY};
