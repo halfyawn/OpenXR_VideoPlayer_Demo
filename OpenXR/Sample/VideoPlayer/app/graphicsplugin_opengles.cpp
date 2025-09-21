@@ -236,10 +236,25 @@ struct OpenGLESGraphicsPlugin : public IGraphicsPlugin {
             m_scale = scale;
 
             calculateAttribute();
+            glBufferData(GL_ARRAY_BUFFER, m_vertexCoordData.size() * sizeof(float),
+                         m_vertexCoordData.data(), GL_STATIC_DRAW);
+            glBufferData(GL_ELEMENT_ARRAY_BUFFER, m_indices.size() * sizeof(GLuint),
+                         m_indices.data(), GL_STATIC_DRAW);
+            glVertexAttribPointer(apos, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *) 0);
+            glVertexAttribPointer(atex, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float),
+                                  (void *) (3 * sizeof(float)));
+
+        }else if (m_options->VideoMode == "180-SBS") {
+            m_pose = Translation({0.f, 0.f, 0.0f});
+            XrVector3f scale{1.0, 1.0, 1.0};
+            m_scale = scale;
+
+            calculateAttribute180SBS(); // 生成半球顶点坐标（左右眼分离）
             glBufferData(GL_ARRAY_BUFFER, m_vertexCoordData.size() * sizeof(float), m_vertexCoordData.data(), GL_STATIC_DRAW);
             glBufferData(GL_ELEMENT_ARRAY_BUFFER, m_indices.size() * sizeof(GLuint), m_indices.data(), GL_STATIC_DRAW);
-            glVertexAttribPointer(apos, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-            glVertexAttribPointer(atex, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+            glVertexAttribPointer(apos, 3, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)0);
+            glVertexAttribPointer(atex, 2, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)(3 * sizeof(float)));
+
         } else if (m_options->VideoMode == "2D") {
             m_pose = Translation({0.f, 0.f, -3.0f});
             XrVector3f scale{1.8, 1.0, 1.0};
@@ -419,7 +434,7 @@ struct OpenGLESGraphicsPlugin : public IGraphicsPlugin {
             int width = frame->width;
             int height = frame->height;
             
-            if (m_options->VideoMode == "3D-SBS" || m_options->VideoMode == "3D-OU") {
+            if (m_options->VideoMode == "3D-SBS" || m_options->VideoMode == "180-SBS" || m_options->VideoMode == "3D-OU") {
                 GLuint aTexCoord = (GLuint) glGetAttribLocation(m_program, "aTexCoord");
                 int32_t offset = 3 + (eye * 2);
                 glVertexAttribPointer(aTexCoord, 2, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)(offset * sizeof(float)));
@@ -437,7 +452,7 @@ struct OpenGLESGraphicsPlugin : public IGraphicsPlugin {
 
             glUniformMatrix4fv(m_modelViewProjectionUniformLocation, 1, GL_FALSE, reinterpret_cast<const GLfloat*>(&mvp));
             
-            if (m_options->VideoMode == "3D-SBS" || m_options->VideoMode == "3D-OU" || m_options->VideoMode == "2D") {
+            if (m_options->VideoMode == "3D-SBS" || m_options->VideoMode == "180-SBS" || m_options->VideoMode == "3D-OU" || m_options->VideoMode == "2D") {
                 glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
             } else if (m_options->VideoMode == "360") {
                 glDrawElements(GL_TRIANGLES, m_indices.size(), GL_UNSIGNED_INT, 0);
@@ -493,7 +508,52 @@ struct OpenGLESGraphicsPlugin : public IGraphicsPlugin {
         Log::Write(Log::Level::Error, Fmt("m_point:%d, m_vertexCount:%d, m_indicesCount:%d ", m_vertexCoordData.size(), m_vertexCount, m_indices.size()));
     }
 
-    void handleScaleAction(int hand, controllerInputAction &input) {
+
+    void calculateAttribute180SBS() {
+        m_vertexCount = 0;
+        float angle_span = 1.0f;
+        int32_t index_width = 0;
+
+        for (float vAngle = 0; vAngle <= 180; vAngle += angle_span) {
+            for (float hAngle = -90; hAngle <= 90; hAngle += angle_span) {
+                float x = m_radius * sin(RADIAN(vAngle)) * sin(RADIAN(hAngle));
+                float y = m_radius * cos(RADIAN(vAngle));
+                float z = m_radius * sin(RADIAN(vAngle)) * cos(RADIAN(hAngle));
+
+                m_vertexCoordData.push_back(x);
+                m_vertexCoordData.push_back(y);
+                m_vertexCoordData.push_back(z);
+
+                float u = (hAngle + 90.0f) / 180.0f;
+                float v = 1.0f - vAngle / 180.0f;
+
+                // 左眼纹理坐标（左半）
+                m_vertexCoordData.push_back(u * 0.5f);
+                m_vertexCoordData.push_back(v);
+
+                // 右眼纹理坐标（右半）
+                m_vertexCoordData.push_back(u * 0.5f + 0.5f);
+                m_vertexCoordData.push_back(v);
+
+                if (vAngle == angle_span && hAngle == -90) {
+                    index_width = m_vertexCount;
+                }
+                if (vAngle > 0 && hAngle > -90) {
+                    m_indices.push_back(m_vertexCount);
+                    m_indices.push_back(m_vertexCount - index_width);
+                    m_indices.push_back(m_vertexCount - index_width - 1);
+                    m_indices.push_back(m_vertexCount);
+                    m_indices.push_back(m_vertexCount - index_width - 1);
+                    m_indices.push_back(m_vertexCount - 1);
+                }
+                m_vertexCount++;
+            }
+        }
+
+        Log::Write(Log::Level::Error, Fmt("3D-180 vertexCount:%d, indicesCount:%d", m_vertexCount, m_indices.size()));
+    }
+
+        void handleScaleAction(int hand, controllerInputAction &input) {
         m_disdance += input.y * (-0.01f);
         if (m_disdance > -0.1f) {
             m_disdance = -0.1f;
