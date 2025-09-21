@@ -253,7 +253,7 @@ struct OpenGLESGraphicsPlugin : public IGraphicsPlugin {
             glBufferData(GL_ARRAY_BUFFER, m_vertexCoordData.size() * sizeof(float), m_vertexCoordData.data(), GL_STATIC_DRAW);
             glBufferData(GL_ELEMENT_ARRAY_BUFFER, m_indices.size() * sizeof(GLuint), m_indices.data(), GL_STATIC_DRAW);
             glVertexAttribPointer(apos, 3, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)0);
-            glVertexAttribPointer(atex, 2, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)(3 * sizeof(float)));
+//            glVertexAttribPointer(atex, 2, GL_FLOAT, GL_FALSE, 7 * sizeof(float), (void*)(3 * sizeof(float)));
 
         } else if (m_options->VideoMode == "2D") {
             m_pose = Translation({0.f, 0.f, -3.0f});
@@ -452,9 +452,11 @@ struct OpenGLESGraphicsPlugin : public IGraphicsPlugin {
 
             glUniformMatrix4fv(m_modelViewProjectionUniformLocation, 1, GL_FALSE, reinterpret_cast<const GLfloat*>(&mvp));
             
-            if (m_options->VideoMode == "3D-SBS" || m_options->VideoMode == "180-SBS" || m_options->VideoMode == "3D-OU" || m_options->VideoMode == "2D") {
+            if (m_options->VideoMode == "3D-SBS" || m_options->VideoMode == "3D-OU" || m_options->VideoMode == "2D") {
                 glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-            } else if (m_options->VideoMode == "360") {
+            } else if(m_options->VideoMode == "180-SBS") {
+                glDrawElements(GL_TRIANGLES, m_indices.size(), GL_UNSIGNED_INT, 0);
+            }else if (m_options->VideoMode == "360") {
                 glDrawElements(GL_TRIANGLES, m_indices.size(), GL_UNSIGNED_INT, 0);
             }
         }
