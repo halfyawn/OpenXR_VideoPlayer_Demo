@@ -47,6 +47,16 @@ public:
 
     bool releaseFrame(std::shared_ptr<MediaFrame> &frame);
 
+    void seekForward();
+
+    void seekBackward();
+
+    float getCurrentTime();
+
+    float getDuration();
+
+    void seekTo(float timeSec);
+
 private:
     void getAlignment(int32_t &width, int32_t &height, int32_t alignment);
 

@@ -947,6 +947,21 @@ struct OpenXrProgram : IOpenXrProgram {
             }
 
             m_graphicsPlugin->SetInputAction(hand, input);
+            // 播放器行为响应
+            static auto lastSeekTime = std::chrono::steady_clock::now();
+            auto now = std::chrono::steady_clock::now();
+            constexpr float seekThreshold = 0.8f; // 摇杆 X 轴超过 ±0.8 触发跳转
+
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(now - lastSeekTime).count() > 500) {
+                if (input.x > seekThreshold) {
+                    m_player->seekForward();
+                    lastSeekTime = now;
+                } else if (input.x < -seekThreshold) {
+                    m_player->seekBackward();
+                    lastSeekTime = now;
+                }
+            }
+
         }
     }
 

@@ -409,3 +409,78 @@ void CPlayer::getAlignment(int32_t& width, int32_t& height, int32_t alignment) {
   width = (width + alignment - 1) / alignment * alignment;
   height = (height + alignment - 1) / alignment * alignment;
 }
+
+void CPlayer::seekForward() {
+    float current = getCurrentTime();
+    float duration = getDuration();
+    float step = 5.0f;
+
+    float target = std::min(current + step, duration);
+    seekTo(target);
+}
+
+void CPlayer::seekBackward() {
+    float current = getCurrentTime();
+    float step = 5.0f;
+
+    float target = std::max(current - step, 0.0f);
+    seekTo(target);
+}
+
+
+float CPlayer::getCurrentTime() {
+    if (!mExtractor) return 0.0f;
+
+    int64_t timeUs = AMediaExtractor_getSampleTime(mExtractor);
+    return static_cast<float>(timeUs) / 1'000'000.0f;
+}
+
+float CPlayer::getDuration() {
+    if (!mExtractor) return 0.0f;
+
+//    int64_t durationUs = AMediaExtractor_getCachedDuration(mExtractor);
+//    return static_cast<float>(durationUs) / 1'000'000.0f;
+
+    int trackCount = AMediaExtractor_getTrackCount(mExtractor);
+    for (int i = 0; i < trackCount; ++i) {
+        AMediaFormat* format = AMediaExtractor_getTrackFormat(mExtractor, i);
+        const char* mime = nullptr;
+        if (AMediaFormat_getString(format, AMEDIAFORMAT_KEY_MIME, &mime)) {
+            if (strstr(mime, "video/")) {
+                int64_t durationUs = 0;
+                if (AMediaFormat_getInt64(format, AMEDIAFORMAT_KEY_DURATION, &durationUs)) {
+                    AMediaFormat_delete(format);
+                    return static_cast<float>(durationUs) / 1'000'000.0f;
+                }
+            }
+        }
+        AMediaFormat_delete(format);
+    }
+
+    return 0.0f;
+}
+
+void CPlayer::seekTo(float timeSec) {
+    Log::Write(Log::Level::Error, Fmt("seekTo: %.2f sec", timeSec));
+    if (!mExtractor || !mStarted) return;
+
+    int64_t timeUs = static_cast<int64_t>(timeSec * 1'000'000.0f);
+    AMediaExtractor_seekTo(mExtractor, timeUs, AMEDIAEXTRACTOR_SEEK_CLOSEST_SYNC);
+
+    if (mVideoCodec) {
+        AMediaCodec_flush(mVideoCodec); // 清空解码器状态
+    }
+
+    AMediaExtractor_advance(mExtractor); // 准备下一帧
+
+    std::lock_guard<std::mutex> lock(mMediaListMutex);
+    mMediaList.clear(); // 清空旧帧缓存
+
+    int64_t sampleTimeUs = AMediaExtractor_getSampleTime(mExtractor);
+    Log::Write(Log::Level::Error, Fmt("getFrame: sampleTime = %.2f sec", sampleTimeUs / 1'000'000.0f));
+
+}
+
+
+
+

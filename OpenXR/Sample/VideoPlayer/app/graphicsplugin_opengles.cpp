@@ -493,7 +493,7 @@ struct OpenGLESGraphicsPlugin : public IGraphicsPlugin {
         Log::Write(Log::Level::Error, Fmt("m_point:%d, m_vertexCount:%d, m_indicesCount:%d ", m_vertexCoordData.size(), m_vertexCount, m_indices.size()));
     }
 
-    void SetInputAction(int hand /*0-left, 1-right*/, controllerInputAction &input) override {
+    void handleScaleAction(int hand, controllerInputAction &input) {
         m_disdance += input.y * (-0.01f);
         if (m_disdance > -0.1f) {
             m_disdance = -0.1f;
@@ -502,7 +502,12 @@ struct OpenGLESGraphicsPlugin : public IGraphicsPlugin {
         float ratio = m_scale.x / m_scale.y;
         m_scale.x += input.x * 0.01f * ratio;
         m_scale.y += input.x * 0.01f;
+    }
+
+    void SetInputAction(int hand /*0-left, 1-right*/, controllerInputAction &input) override {
+//        handleScaleAction(hand, input);
     };
+
 
    private:
 #ifdef XR_USE_PLATFORM_ANDROID
